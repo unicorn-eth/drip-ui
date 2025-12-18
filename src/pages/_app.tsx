@@ -12,6 +12,13 @@ import { CartDrawerContext } from '@/components/ui/drawer';
 import { useState, useEffect } from 'react';
 import { Toaster } from '@/components/ui/toaster';
 import { sdk } from '@farcaster/miniapp-sdk';
+import dynamic from 'next/dynamic';
+
+const UnicornAutoConnect = dynamic(
+  () =>
+    import('@unicorn.eth/autoconnect').then(mod => mod.UnicornAutoConnect),
+  { ssr: false },
+);
 
 const garamond = EB_Garamond({
   subsets: ['latin'],
@@ -69,6 +76,7 @@ export default function App({ Component, pageProps }: AppProps) {
             <Footer />
             <GlobalListeners />
             <Toaster />
+            <UnicornAutoConnect />
           </div>
         </CartDrawerContext.Provider>
       </ReactQueryClientProvider>
