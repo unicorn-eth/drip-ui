@@ -58,13 +58,15 @@ export const useDonate = () => {
   return useMutation({
     mutationFn: async (variables: { farmer: Farmer; amount: USDC }) => {
       if (wallet.ready === false) throw new Error('Wallet not connected');
+      if (!wallet.client?.account)
+        throw new Error('Wallet account not available');
 
       const { request } = await BASE_CLIENT.simulateContract({
         address: USDC_INSTANCE.address,
         abi: USDC_INSTANCE.abi,
         functionName: 'transfer',
         args: [variables.farmer.ethAddress, variables.amount.toWei()],
-        account: wallet.client?.account.address,
+        account: wallet.client.account.address,
       });
       let txHash: `0x${string}` | null = null;
       try {

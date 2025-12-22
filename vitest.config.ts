@@ -6,11 +6,6 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
-    server: {
-      deps: {
-        inline: ['@privy-io/js-sdk-core'],
-      },
-    },
   },
   resolve: {
     alias: {

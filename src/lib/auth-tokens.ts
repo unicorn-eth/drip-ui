@@ -2,9 +2,8 @@ import {
   JWTString,
   TOKEN_CONFIG,
 } from '@/data-model/authentication/AuthTokenType';
-import { PRIVY_TOKEN_NAME } from '@/lib/privy';
 import { isProd } from '@/lib/utils';
-import { Effect, Option } from 'effect';
+import { Effect } from 'effect';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { UnauthorizedError } from './effect';
 
@@ -15,13 +14,6 @@ export const getJWTCookie = (req: NextApiRequest, type: 'access' | 'refresh') =>
     !!req.cookies[TOKEN_CONFIG[type].cookie.name]
       ? Effect.succeed(JWTString(req.cookies[TOKEN_CONFIG[type].cookie.name]!))
       : Effect.fail(new UnauthorizedError('No valid tokens found')),
-  );
-
-export const getPrivyToken = (req: NextApiRequest) =>
-  Effect.succeed(
-    Option.fromNullable(req.cookies[PRIVY_TOKEN_NAME]).pipe(
-      Option.map(JWTString),
-    ),
   );
 
 export const setAuthCookies = (

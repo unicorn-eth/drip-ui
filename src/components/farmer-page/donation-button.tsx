@@ -5,9 +5,9 @@ import {
   usePreferredWalletClient,
 } from '@/queries/EthereumQuery';
 import { useDonate } from '@/queries/FarmerQuery';
-import { useConnectWallet } from '@privy-io/react-auth';
+import { useConnect } from 'wagmi';
 import { useState } from 'react';
-import { CTAButton, LoadingCTAButton } from '../ui/button';
+import { Button, CTAButton, LoadingCTAButton } from '../ui/button';
 import { Divider } from '../ui/divider';
 import {
   Drawer,
@@ -16,6 +16,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '../ui/drawer';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Label1, Title1 } from '../ui/typography';
 import { USDCInput } from '../ui/usdc-input';
 
@@ -29,13 +30,51 @@ const SendButton = ({
   onComplete: () => void;
 }) => {
   const wallet = usePreferredWalletClient();
-  const { connectWallet } = useConnectWallet();
+  const { connectors, connect } = useConnect();
+  const [showWalletModal, setShowWalletModal] = useState(false);
   const { data: usdcBalance } = useUSDCBalance({ pollingInterval: 6_000 });
   const { mutateAsync: donate, isPending: sending } = useDonate();
 
-  if (!wallet)
+  // Filter out unicorn connector (auto-connects via URL)
+  const availableConnectors = connectors.filter(c => c.id !== 'unicorn');
+
+  if (!wallet.ready)
     return (
-      <CTAButton onClick={() => connectWallet()}>Connect Wallet</CTAButton>
+      <>
+        <CTAButton onClick={() => setShowWalletModal(true)}>
+          Connect Wallet
+        </CTAButton>
+        <Dialog open={showWalletModal} onOpenChange={setShowWalletModal}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Connect your wallet</DialogTitle>
+            </DialogHeader>
+            <div className="flex flex-col gap-3 py-4">
+              {availableConnectors.map(connector => (
+                <Button
+                  key={connector.uid}
+                  variant="outline"
+                  className="w-full justify-start gap-3 h-14"
+                  onClick={() => {
+                    connect({ connector });
+                    setShowWalletModal(false);
+                  }}
+                >
+                  {connector.icon && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={connector.icon}
+                      alt={connector.name}
+                      className="w-8 h-8 rounded"
+                    />
+                  )}
+                  <span className="font-medium">{connector.name}</span>
+                </Button>
+              ))}
+            </div>
+          </DialogContent>
+        </Dialog>
+      </>
     );
 
   if (!usdcBalance) return <LoadingCTAButton />;

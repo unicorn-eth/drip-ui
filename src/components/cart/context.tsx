@@ -5,7 +5,6 @@ import { useCart } from '@/queries/CartQuery';
 import { usePreferredWallet, useUSDCBalance } from '@/queries/EthereumQuery';
 import { useRecentOrder } from '@/queries/OrderQuery';
 import { useUser } from '@/queries/UserQuery';
-import { usePrivy, useWallets } from '@privy-io/react-auth';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useSlideInView } from '../ui/carousel';
 

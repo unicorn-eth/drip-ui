@@ -20,13 +20,6 @@ const findById = async <U extends User>(id: UUID) => {
   return maybeUser as U;
 };
 
-const findByAuthServiceId = async (id: string): Promise<User | null> => {
-  const result =
-    await sql`SELECT * FROM users WHERE "authServiceId"->>'id' = ${id}`;
-  const maybeUser = result.rows[0];
-  return maybeUser as User | null;
-};
-
 const findByWalletAddress = async (
   walletAddress: Address,
 ): Promise<User | null> => {
@@ -38,12 +31,10 @@ const findByWalletAddress = async (
 
 const save = async <T extends User>(user: T): Promise<T> => {
   console.log('SAVING USER!', user);
-  debugger;
   await sql`
-      INSERT INTO "users" (id, "authServiceId", wallet, "createdAt")
-      VALUES (${user.id},${JSON.stringify(user.authServiceId)}, ${JSON.stringify(user.wallet)}, ${user.createdAt.toISOString()})
+      INSERT INTO "users" (id, wallet, "createdAt")
+      VALUES (${user.id}, ${JSON.stringify(user.wallet)}, ${user.createdAt.toISOString()})
           ON CONFLICT (id) DO UPDATE SET
-            "authServiceId" = EXCLUDED."authServiceId",
             wallet = EXCLUDED.wallet,
             "createdAt" = EXCLUDED."createdAt"
         `;
@@ -102,7 +93,6 @@ const getOrInitializeUserFromPayRequest = (
 
 const userService = {
   findById,
-  findByAuthServiceId,
   findByWalletAddress,
   getOrInitializeUserFromPayRequest,
   save,
@@ -113,7 +103,6 @@ export default userService;
 
 export const effectfulUserService = createEffectService({
   findById,
-  findByAuthServiceId,
   findByWalletAddress,
   save,
   deleteUser,

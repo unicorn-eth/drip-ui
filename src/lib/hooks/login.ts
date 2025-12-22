@@ -17,6 +17,9 @@ export const useLoginOrCreateUser = ({
   const { mutateAsync: login } = useMutation({
     mutationFn: async () => {
       if (walletClient.ready === false) return;
+      if (!walletClient.client.account) {
+        throw new Error('Wallet account not available');
+      }
 
       // Create SIWE message
       const message = createSiweMessage({
@@ -31,6 +34,7 @@ export const useLoginOrCreateUser = ({
 
       // Sign message
       const signature = await walletClient.client.signMessage({
+        account: walletClient.client.account,
         message,
       });
 

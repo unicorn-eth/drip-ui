@@ -23,8 +23,26 @@ A mobile, onchain coffee ordering platform that rewards users, farmers, and coff
 - **Shop Discovery**: Find nearby coffee shops on an interactive map
 - **Digital Menu**: Browse items, customize orders, and apply discounts
 - **Crypto Payments**: User-friendly USDC payments on Base
+- **Gasless Transactions**: Smart account support via Unicorn/Thirdweb
 - **Farmer Support**: Direct rewards to coffee growers
 - **Order Tracking**: Track order status in real-time
+
+## 🔐 Wallet Integration
+
+Drip uses [@unicorn.eth/autoconnect](https://www.npmjs.com/package/@unicorn.eth/autoconnect) for wallet connections, providing multiple ways for users to connect:
+
+| Connector           | Description                                                                    |
+| ------------------- | ------------------------------------------------------------------------------ |
+| **Unicorn**         | Auto-connects via Unicorn community links. Gasless smart account transactions. |
+| **WalletConnect**   | QR code / mobile wallet connection                                             |
+| **Coinbase Wallet** | Smart Wallet with gasless transactions                                         |
+| **Injected**        | Browser wallets (MetaMask, Brave, etc.)                                        |
+
+### How It Works
+
+1. **Unicorn Community Users**: Arrive via a link with auth cookie, auto-connect on page load
+2. **External Wallets**: Click "Connect Wallet" and choose from available options
+3. **Smart Accounts**: Unicorn and Coinbase Wallet users get gasless transactions
 
 ## 💸 Payment Flow
 
@@ -36,9 +54,9 @@ The Drip platform uses USDC for payments:
 
 ### Payment Process
 
-1. User connects wallet or uses embedded Privy wallet
+1. User connects wallet via Unicorn, WalletConnect, Coinbase, or browser extension
 2. Order total is calculated in USDC
-3. User approves transaction
+3. User approves transaction (gasless for smart account users)
 4. Payment is processed on Base
 5. Coffee shop receives payment notification
 6. Optional: Portion of savings automatically "drips" to farmer
@@ -57,9 +75,15 @@ Drip connects coffee drinkers directly with the farmers who grow their beans:
 - **Styling**: Tailwind CSS, Shadcn UI
 - **State Management**: React Query
 - **Type Safety**: TypeScript, Effect Schema
-- **Web3**: Viem, Privy, Slice
+- **Web3**: Wagmi, Viem, @unicorn.eth/autoconnect, Thirdweb
 - **Payments**: USDC, Square integration
 - **Database**: Vercel Postgres
+
+### ~~Legacy: Privy~~ (Deprecated)
+
+> ~~**Web3**: Viem, Privy, Slice~~
+>
+> The app previously used Privy for wallet authentication and embedded wallets. This has been replaced with Wagmi + @unicorn.eth/autoconnect for better smart account support and gasless transactions.
 
 ## 📋 Project Structure
 
@@ -122,12 +146,86 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000) to see the application.
 
+## 🔑 Environment Variables
+
+Required environment variables for wallet integration:
+
+```bash
+# Autoconnect / Unicorn Wallet (get from thirdweb.com/dashboard)
+NEXT_PUBLIC_THIRDWEB_CLIENT_ID=your_thirdweb_client_id
+NEXT_PUBLIC_THIRDWEB_FACTORY_ADDRESS=0xD771615c873ba5a2149D5312448cE01D677Ee48A
+
+# WalletConnect (get from cloud.walletconnect.com)
+NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=your_walletconnect_project_id
+
+# Unicorn Community (for new user onboarding)
+NEXT_PUBLIC_UNICORN_COMMUNITY_URL=https://unicorn.eth.community/your-community-slug
+```
+
+## 🗄️ Database Setup
+
+The app uses Vercel Postgres. The schema is defined in `src/infrastructures/sql/sql-db.ts`.
+
+### Database Tables
+
+| Table                | Purpose                        |
+| -------------------- | ------------------------------ |
+| `users`              | User accounts with wallet info |
+| `shops`              | Coffee shop data               |
+| `items`              | Menu items                     |
+| `orders`             | Order history with payments    |
+| `farmers`            | Farmer profiles                |
+| `farmerposts`        | Farmer blog posts              |
+| `farmermessages`     | Donation messages to farmers   |
+| `csrf_tokens`        | CSRF protection                |
+| `square_connections` | Square POS OAuth tokens        |
+| `shop_configs`       | Shop configuration             |
+
+### Initialize the Database
+
+The database is bootstrapped via an API endpoint at `/api/db/seed`:
+
+```bash
+# Create tables (safe - uses CREATE IF NOT EXISTS)
+curl "http://localhost:3000/api/db/seed?secret=YOUR_DB_ADMIN_SECRET"
+
+# Reset and recreate tables (DESTRUCTIVE - drops all data)
+curl "http://localhost:3000/api/db/seed?secret=YOUR_DB_ADMIN_SECRET&reset=true"
+```
+
+The `DB_ADMIN_SECRET` is defined in your `.env.local` file.
+
+### What the Seed Endpoint Does
+
+1. Creates all tables (if they don't exist)
+2. Saves shop configurations from `ONBOARDED_SHOPS` in `src/lib/static-data.ts`
+3. Syncs stores from external sources (Square POS)
+4. Syncs farmer data from `STATIC_FARMER_DATA`
+5. Revalidates Next.js cache for updated pages
+
+### Required Environment Variables for Database
+
+```bash
+# Vercel Postgres
+POSTGRES_URL=postgres://username:password@host/database?sslmode=require
+POSTGRES_URL_NON_POOLING=postgres://username:password@host/database?sslmode=require
+
+# Admin secret for seed endpoint
+DB_ADMIN_SECRET=your_admin_secret_here
+```
+
 ## 📚 Resources
 
 - [Effect.js Documentation](https://effect.website/)
 - [Next.js Documentation](https://nextjs.org/docs)
-- [Privy Auth Documentation](https://docs.privy.io/)
+- [Wagmi Documentation](https://wagmi.sh/)
+- [@unicorn.eth/autoconnect](https://www.npmjs.com/package/@unicorn.eth/autoconnect)
+- [Thirdweb Documentation](https://portal.thirdweb.com/)
 - [Slice Kit Documentation](https://docs.slice.so/)
+
+### ~~Legacy Resources~~ (Deprecated)
+
+> - ~~[Privy Auth Documentation](https://docs.privy.io/)~~
 
 ## 📝 License
 

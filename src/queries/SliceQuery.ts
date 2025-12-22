@@ -6,9 +6,13 @@ import { ChainId } from '@/data-model/ethereum/EthereumType';
 import { Order } from '@/data-model/order/OrderType';
 import { mapSliceExternalIdToSliceId } from '@/data-model/shop/ShopDTO';
 import { USDC_CONFIG } from '@/lib/contract-config/USDC';
-import { BASE_CLIENT, WAGMI_CONFIG } from '@/lib/ethereum';
+import { BASE_CLIENT } from '@/lib/ethereum';
 import { useErrorToast } from '@/lib/hooks/use-toast';
-import { SLICE_ENTRYPOINT_ADDRESS, sliceKit } from '@/lib/data-sources/slice';
+import {
+  SLICE_ENTRYPOINT_ADDRESS,
+  SLICE_WAGMI_CONFIG,
+  sliceKit,
+} from '@/lib/data-sources/slice';
 import { axiosFetcher, minutes } from '@/lib/utils';
 import { PayRequest } from '@/pages/api/orders/pay';
 import {
@@ -226,7 +230,7 @@ export const usePayAndOrder = () => {
 
     await handleCheckoutViem(BASE_CLIENT, walletClient.client!, {
       capabilities: null,
-      payProductsConfig: await payProductsConfig(WAGMI_CONFIG, {
+      payProductsConfig: await payProductsConfig(SLICE_WAGMI_CONFIG, {
         account: preferredWalletAddress,
         cart: sliceCart,
         buyer: preferredWalletAddress,

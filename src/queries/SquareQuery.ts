@@ -57,6 +57,7 @@ export const usePayAndOrder = () => {
       });
 
       const signature = await walletClient.client!.signTypedData({
+        account: walletClient.client!.account!,
         domain,
         types,
         message: {

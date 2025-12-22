@@ -1,5 +1,4 @@
 import { ChainId } from '@/data-model/ethereum/EthereumType';
-import { createConfig } from '@wagmi/core';
 import {
   Chain,
   createPublicClient,
@@ -18,7 +17,6 @@ import {
 import { USDC_CONFIG } from './contract-config/USDC';
 import { UnimplementedPathError } from './effect';
 import { erc20Abi } from 'viem';
-import { unicornConnector } from '@unicorn.eth/autoconnect';
 
 export const mapChainIdToViemChain = (chainId: ChainId): Chain => {
   if (chainId === ChainId.BASE) return base;
@@ -67,20 +65,6 @@ export const DRIP_INSTANCE = getContract({
   abi: erc20Abi,
   address: getMetalDripTokenAddress(),
   client: BASE_CLIENT,
-});
-
-export const WAGMI_CONFIG = createConfig({
-  chains: BASE_RPC_CONFIG.chains,
-  connectors: [
-    unicornConnector({
-      clientId: process.env.NEXT_PUBLIC_THIRDWEB_CLIENT_ID!,
-      factoryAddress: '0xD771615c873ba5a2149D5312448cE01D677Ee48A',
-      defaultChain: 8453,
-    }),
-  ],
-  transports: {
-    '8453': BASE_RPC_CONFIG.transport,
-  },
 });
 
 export const isAddressEql = (a?: string, b?: string) => {

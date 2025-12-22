@@ -1,7 +1,6 @@
 import { Footer } from '@/components/app-footer';
 import { GlobalListeners } from '@/components/global-listeners';
-import { PrivyProvider } from '@/components/providers.tsx/PrivyProvider';
-import { ReactQueryClientProvider } from '@/components/providers.tsx/ReactQueryClientProvider';
+import { WagmiProvider } from '@/components/providers.tsx/WagmiProvider';
 import { cn } from '@/lib/utils';
 import { AppProps } from 'next/app';
 import { EB_Garamond, Libre_Franklin, Roboto_Mono } from 'next/font/google';
@@ -12,13 +11,6 @@ import { CartDrawerContext } from '@/components/ui/drawer';
 import { useState, useEffect } from 'react';
 import { Toaster } from '@/components/ui/toaster';
 import { sdk } from '@farcaster/miniapp-sdk';
-import dynamic from 'next/dynamic';
-
-const UnicornAutoConnect = dynamic(
-  () =>
-    import('@unicorn.eth/autoconnect').then(mod => mod.UnicornAutoConnect),
-  { ssr: false },
-);
 
 const garamond = EB_Garamond({
   subsets: ['latin'],
@@ -53,33 +45,24 @@ export default function App({ Component, pageProps }: AppProps) {
   }, []);
 
   return (
-    <PrivyProvider>
-      <ReactQueryClientProvider useDevTools>
-        <CartDrawerContext.Provider
-          value={{ open: isOpen, setOpen: setIsOpen }}
+    <WagmiProvider>
+      <CartDrawerContext.Provider value={{ open: isOpen, setOpen: setIsOpen }}>
+        <div
+          className={cn(CSS_FONT_CLASS_CONFIG, 'bg-background', 'min-h-screen')}
         >
-          <div
-            className={cn(
-              CSS_FONT_CLASS_CONFIG,
-              'bg-background',
-              'min-h-screen',
-            )}
-          >
-            <Head>
-              <title>Drip</title>
-              <meta
-                name="viewport"
-                content="width=device-width, user-scalable=no"
-              />
-            </Head>
-            <Component {...pageProps} />
-            <Footer />
-            <GlobalListeners />
-            <Toaster />
-            <UnicornAutoConnect />
-          </div>
-        </CartDrawerContext.Provider>
-      </ReactQueryClientProvider>
-    </PrivyProvider>
+          <Head>
+            <title>Drip</title>
+            <meta
+              name="viewport"
+              content="width=device-width, user-scalable=no"
+            />
+          </Head>
+          <Component {...pageProps} />
+          <Footer />
+          <GlobalListeners />
+          <Toaster />
+        </div>
+      </CartDrawerContext.Provider>
+    </WagmiProvider>
   );
 }

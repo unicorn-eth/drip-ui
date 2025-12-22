@@ -9,7 +9,6 @@ import { User } from '@/data-model/user/UserType';
 import {
   clearAuthCookies,
   getJWTCookie,
-  getPrivyToken,
   setAuthCookies,
 } from '@/lib/auth-tokens';
 import {
@@ -21,9 +20,7 @@ import {
   UnauthorizedError,
 } from '@/lib/effect';
 import { BASE_CLIENT } from '@/lib/ethereum';
-import privy from '@/lib/privy';
-import { AuthTokenClaims } from '@privy-io/server-auth';
-import { Console, Effect, Option, pipe } from 'effect';
+import { Console, Effect, pipe } from 'effect';
 import { jwtVerify, JWTVerifyResult, SignJWT } from 'jose';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { Hex } from 'viem';
@@ -85,23 +82,6 @@ const _verifyJWT = (
     }),
   );
 };
-
-const verifyPrivyToken = (
-  privyToken: JWTString,
-): Effect.Effect<
-  AuthTokenClaims,
-  TokenVerificationError | NotFoundError | GenericError
-> =>
-  pipe(
-    // pipe over the privy token
-    privyToken,
-    // verify the token
-    pt =>
-      Effect.tryPromise({
-        try: async () => await privy.verifyAuthToken(pt),
-        catch: e => new TokenVerificationError(e as Error),
-      }),
-  );
 
 //
 //// TOKEN ISSUANCE
@@ -291,43 +271,7 @@ const useRefreshTokenFlow = (
     }),
   );
 
-// FLOW 3
-// they have neither somehow, but have a privy token
-const verifyPrivyTokenFlow = (
-  token: JWTString,
-  res: NextApiResponse,
-): Effect.Effect<AccessToken, UnauthorizedError, never> =>
-  pipe(
-    // verify the privy token
-    verifyPrivyToken(token),
-    Effect.andThen(authTokenClaims =>
-      pipe(
-        authTokenClaims,
-        // find the user based on the auth service id
-        authClaims =>
-          effectfulUserService
-            .findByAuthServiceId(authClaims.userId)
-            // or throw not found
-            .pipe(existsOrNotFoundErr),
-        // if the user is found issue access tokens for the user
-        Effect.andThen(user => issueRefreshAndAccessToken(user.id)),
-        Effect.tap(({ accessToken, refreshToken }) =>
-          //    and set the auth cookies on the response header
-          Effect.sync(() =>
-            setAuthCookies(
-              res,
-              accessToken.tokenString,
-              refreshToken.tokenString,
-            ),
-          ),
-        ),
-        Effect.andThen(({ accessToken }) => accessToken.token),
-      ),
-    ),
-    Effect.catchAll(e => Effect.fail(new UnauthorizedError(e))),
-  );
-
-// gets a user from a next request using the above 3 flows
+// gets a user from a next request using JWT tokens
 const checkAuthentication = (
   req: NextApiRequest,
   res: NextApiResponse,
@@ -338,16 +282,12 @@ const checkAuthentication = (
       Effect.all({
         accessToken: getJWTCookie(req, 'access'),
         refreshToken: getJWTCookie(req, 'refresh'),
-        privyToken: getPrivyToken(req),
       }),
-    Effect.andThen(({ accessToken, refreshToken, privyToken }) => {
+    Effect.andThen(({ accessToken, refreshToken }) => {
       // Try access token first
       if (accessToken) return verifyAccessTokenFlow(accessToken);
       // then refresh token (and set and issue new refresh / access tokens)
       if (refreshToken) return useRefreshTokenFlow(refreshToken, res);
-      // then the privy token
-      if (Option.isSome(privyToken))
-        return verifyPrivyTokenFlow(privyToken.value, res);
 
       return Effect.fail(new UnauthorizedError('No valid tokens found'));
     }),
@@ -462,7 +402,6 @@ export const authenticationService = {
   issueTokensFromRefreshToken,
   verifyAccessToken,
   issueRefreshAndAccessToken,
-  verifyPrivyToken,
   checkAuthentication,
   checkAuthentication_sync,
   loginWithSiwe,

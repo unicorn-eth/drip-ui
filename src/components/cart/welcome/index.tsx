@@ -1,14 +1,20 @@
 import grandma from '@/assets/grandma.png';
-import { CTAButton } from '@/components/ui/button';
+import { Button, CTAButton } from '@/components/ui/button';
 import { Drip, Mono, Title2 } from '@/components/ui/typography';
 import { useLoginOrCreateUser } from '@/lib/hooks/login';
 import { ORDERS_QUERY_KEY } from '@/queries/OrderQuery';
 import { ACTIVE_USER_QUERY_KEY, useUser } from '@/queries/UserQuery';
-import { usePrivy } from '@privy-io/react-auth';
+import { useConnect } from 'wagmi';
 import { useQueryClient } from '@tanstack/react-query';
 import Image from 'next/image';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useCheckoutContext } from '../context';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export function shouldGoToWelcomeSlide(step: string) {
   return step === 'login' || step === 'signup' || step === 'connect';
@@ -16,9 +22,10 @@ export function shouldGoToWelcomeSlide(step: string) {
 
 export const ConnectButton = ({ onClose }: { onClose?: () => void }) => {
   const { step } = useCheckoutContext();
-  const { connectWallet } = usePrivy();
+  const { connectors, connect } = useConnect();
   const { current: initialStep } = useRef(step);
   const { data: user } = useUser();
+  const [showWalletModal, setShowWalletModal] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -32,31 +39,62 @@ export const ConnectButton = ({ onClose }: { onClose?: () => void }) => {
     },
   });
 
-  const action =
-    initialStep === 'connect'
-      ? () =>
-          connectWallet({
-            suggestedAddress: user?.wallet?.address,
-          })
-      : initialStep === 'login' || initialStep === 'signup'
-        ? loginOrCreateUser
-        : 'ERROR';
+  // Filter out unicorn connector (auto-connects via URL)
+  const availableConnectors = connectors.filter(c => c.id !== 'unicorn');
+
+  const handleConnectClick = () => {
+    if (initialStep === 'connect') {
+      setShowWalletModal(true);
+    } else if (initialStep === 'login' || initialStep === 'signup') {
+      loginOrCreateUser();
+    }
+  };
 
   return (
-    <CTAButton
-      onClick={
-        action !== 'ERROR'
-          ? e => {
-              e.stopPropagation();
-              e.preventDefault();
-              action();
-            }
-          : () => {}
-      }
-      type="submit"
-    >
-      {action !== 'ERROR' ? 'Connect Wallet' : '??'}
-    </CTAButton>
+    <>
+      <CTAButton
+        onClick={e => {
+          e.stopPropagation();
+          e.preventDefault();
+          handleConnectClick();
+        }}
+        type="submit"
+      >
+        Connect Wallet
+      </CTAButton>
+
+      <Dialog open={showWalletModal} onOpenChange={setShowWalletModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Connect your wallet</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-3 py-4">
+            {availableConnectors.map(connector => (
+              <Button
+                key={connector.uid}
+                variant="outline"
+                className="w-full justify-start gap-3 h-14"
+                onClick={() => {
+                  connect({ connector });
+                  setShowWalletModal(false);
+                  onClose?.();
+                }}
+              >
+                {connector.icon && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={connector.icon}
+                    alt={connector.name}
+                    className="w-8 h-8 rounded"
+                  />
+                )}
+                <span className="font-medium">{connector.name}</span>
+              </Button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 

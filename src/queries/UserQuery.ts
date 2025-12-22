@@ -1,7 +1,7 @@
 import { User } from '@/data-model/user/UserType';
 import { axiosFetcher, err, isSSR } from '@/lib/utils';
-import { usePrivy } from '@privy-io/react-auth';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useAccount, useDisconnect } from 'wagmi';
 import axios from 'axios';
 import { createClient, http } from 'viem';
 import { getEnsName } from 'viem/actions';
@@ -36,15 +36,14 @@ export const useUserId = () =>
   useQuery(userQuery({ select: user => user?.id }));
 
 export const useResetUser = () => {
-  const { ready } = usePrivy();
+  const { isConnected } = useAccount();
+  const { disconnect } = useDisconnect();
   const { data: user } = useUser();
-  const canLogout = ready && user;
+  const canLogout = isConnected && user;
 
   const mutation = useMutation({
     mutationFn: async () => {
-      // axiosFetcher('/api/reset').then(async () => {
-      // }),
-      // await logout();
+      disconnect();
       localStorage.clear();
 
       if (typeof window !== 'undefined') window.location.assign('/');

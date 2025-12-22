@@ -1,25 +1,14 @@
 import { USDC } from '@/data-model/_common/currency/USDC';
 import { DRIP_INSTANCE, USDC_INSTANCE } from '@/lib/ethereum';
 import { err } from '@/lib/utils';
-import { ConnectedWallet, useWallets } from '@privy-io/react-auth';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
-import {
-  Address,
-  createWalletClient,
-  custom,
-  CustomTransport,
-  formatUnits,
-  JsonRpcAccount,
-  WalletClient,
-  WalletRpcSchema,
-} from 'viem';
+import { useAccount, useWalletClient } from 'wagmi';
+import { Address, formatUnits, WalletClient } from 'viem';
 import { base } from 'viem/chains';
 
 /**
- * Returns the user's preferred wallet
- * @dev this will be their own wallet if they connect it manually via MM or a wallet app
- * otherwise, this will likely the drip wallet
+ * Returns the user's preferred wallet info
+ * Uses wagmi's useAccount hook under the hood
  */
 export const usePreferredWallet = ():
   | {
@@ -28,22 +17,26 @@ export const usePreferredWallet = ():
     }
   | {
       ready: true;
-      wallet: ConnectedWallet;
+      wallet: {
+        address: Address;
+        connectorType: string;
+      };
     } => {
-  const { ready, wallets } = useWallets();
-  const [wallet] = wallets;
+  const { address, isConnected, connector } = useAccount();
 
-  if (!ready) return { ready: false, wallet: null };
-  return { ready: true, wallet };
+  if (!isConnected || !address) return { ready: false, wallet: null };
+  return {
+    ready: true,
+    wallet: {
+      address: address as Address,
+      connectorType: connector?.id || 'unknown',
+    },
+  };
 };
 
-type WC = WalletClient<
-  CustomTransport,
-  typeof base,
-  JsonRpcAccount<Address>,
-  WalletRpcSchema
->;
-
+/**
+ * Returns the wagmi wallet client for signing transactions
+ */
 export const usePreferredWalletClient = ():
   | {
       ready: false;
@@ -51,40 +44,24 @@ export const usePreferredWalletClient = ():
     }
   | {
       ready: true;
-      client: WC;
+      client: WalletClient;
     } => {
-  const { ready, wallet: preferredWallet } = usePreferredWallet();
+  const { data: walletClient, isSuccess } = useWalletClient({
+    chainId: base.id,
+  });
 
-  const [client, setClient] = useState<WC | null>(null);
-  useEffect(() => {
-    setClient(null);
-    if (ready && preferredWallet)
-      preferredWallet.getEthereumProvider().then(p => {
-        setClient(
-          createWalletClient({
-            account: preferredWallet.address as Address,
-            chain: base,
-            transport: custom(p),
-          }),
-        );
-      });
-    else setClient(null);
-  }, [ready, preferredWallet]);
-
-  if (ready === false) return { ready: false, client: null };
-  return { ready: true, client: client as WC };
+  if (!isSuccess || !walletClient) return { ready: false, client: null };
+  return { ready: true, client: walletClient };
 };
 
-export const usePreferredWalletAddress = () => {
-  const { ready, wallet: preferredWallet } = usePreferredWallet();
+/**
+ * Returns the connected wallet address
+ */
+export const usePreferredWalletAddress = (): Address | null => {
+  const { address, isConnected } = useAccount();
 
-  // useEffect(() => {
-  //   console.log('wallet reference updated!');
-  //   console.log(wallet?.address);
-  // }, [wallet]);
-
-  if (!ready || !preferredWallet) return null;
-  return preferredWallet.address as Address;
+  if (!isConnected || !address) return null;
+  return address as Address;
 };
 
 export const useUSDCBalance = ({

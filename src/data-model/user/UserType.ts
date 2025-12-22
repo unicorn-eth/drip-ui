@@ -1,27 +1,18 @@
 import { UUID } from '@/data-model/_common/type/CommonType';
 import { Brand } from 'effect';
-import { PrivyDID } from '../_external/PrivyType';
 
 export type UserId = UUID & Brand.Brand<'UserId'>;
 export const UserId = Brand.nominal<UserId>();
 
 export type WalletConnectorType =
-  | `injected`
-  | `wallet_connect`
-  | `coinbase_wallet`
-  | `embedded`
+  | 'injected'
+  | 'wallet_connect'
+  | 'coinbase_wallet'
+  | 'unicorn'
   | 'unknown';
-
-export type AuthServiceId = {
-  __type: 'privy';
-  id: PrivyDID;
-  // TODO: sms auth
-  // phone: string;
-};
 
 export type User = {
   id: UserId;
-  authServiceId?: AuthServiceId;
   wallet?: {
     __type: WalletConnectorType;
     address: `0x${string}`;
